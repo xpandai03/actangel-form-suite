@@ -70,9 +70,11 @@ export default function AdminDashboard() {
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append("pdf", file);
+      const token = localStorage.getItem("adminToken");
       const res = await fetch("/api/forms/extract-from-pdf", {
         method: "POST",
         body: formData,
+        headers: token ? { "x-session-token": token } : {},
       });
       if (!res.ok) throw new Error("Failed to extract");
       return res.json();
