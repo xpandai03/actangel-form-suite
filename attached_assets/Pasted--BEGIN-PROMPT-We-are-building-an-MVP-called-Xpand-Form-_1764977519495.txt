@@ -1,0 +1,328 @@
+**BEGIN PROMPT**
+
+We are building an MVP called **Xpand Form Suite** --- a "Cursor for HIPAA Forms"--style intake form generator.
+
+Admins can create forms from either (a) **PDF upload**, or (b) **natural language instructions**, and publish clean, sharable web forms that store responses.
+
+This is NOT a production build; this is a fast MVP.
+
+Optimize for **speed of development**, minimal architecture complexity, and visible end-to-end functionality.
+
+* * * * *
+
+**TECH STACK**
+==============
+
+Use a **single Replit project** with:
+
+-   **Backend:** Node.js + Express
+
+-   **Frontend:** React + Vite
+
+-   **DB:** Simple JSON file or in-memory store (MVP; no persistence needed beyond runtime)
+
+-   **AI:** OpenAI API (GPT-4o or GPT-5.1)
+
+Keep everything in one repo for simplicity.
+
+* * * * *
+
+**CORE CONCEPT**
+================
+
+All form creation must output a **unified JSON schema** so the editor and renderer share a single structure.
+
+Use this schema:
+
+```
+{
+  "title": "string",
+  "description": "string",
+  "sections": [
+    {
+      "title": "string",
+      "fields": [
+        {
+          "id": "string",
+          "label": "string",
+          "type": "text | textarea | date | email | phone | number | dropdown | radio | checkbox | multiselect",
+          "required": true,
+          "options": ["optional", "array", "for choice fields"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+All AI-generated forms and PDF-extracted forms MUST produce this format.
+
+* * * * *
+
+**PROJECT FEATURES TO IMPLEMENT NOW (MVP)**
+===========================================
+
+**1\. Admin Dashboard**
+-----------------------
+
+Route: /admin
+
+-   List all forms (title, createdAt, status)
+
+-   Buttons: **Create New Form**, **Edit**, **View Submissions**, **Copy Public Link**, **Delete**
+
+-   No advanced auth --- ONE hardcoded admin password in env variables.
+
+* * * * *
+
+**2\. Create New Form Flow**
+----------------------------
+
+### **2A --- Natural Language → Form Schema**
+
+Frontend:
+
+-   Textbox: "Describe the form you want. Example: 'New patient intake form with demographics, insurance, emergency contact, medical history, consent.'"
+
+-   Button: **Generate Form**
+
+Backend endpoint:
+
+**POST /api/forms/generate**
+
+The backend will:
+
+-   Take the user description
+
+-   Send to OpenAI with instructions:
+
+    "Interpret this description and produce a JSON form schema matching the specified schema format. Include sections, fields, required flags, and field types."
+
+Return schema to frontend → open in Form Builder.
+
+* * * * *
+
+### **2B --- PDF Upload → Form Schema**
+
+Frontend:
+
+-   File input for PDF
+
+-   Button: **Extract Fields**
+
+Backend endpoint:
+
+**POST /api/forms/extract-from-pdf**
+
+Backend steps:
+
+-   Accept uploaded PDF
+
+-   Extract text using any simple library (pdf-parse or pdfjs)
+
+-   Send text to OpenAI with instruction:
+
+    "Identify form fields, labels, best-guess field types, and generate JSON schema matching our format."
+
+Return schema → open in Form Builder.
+
+* * * * *
+
+**3\. Form Builder UI**
+=======================
+
+Route: /admin/forms/:id/edit
+
+Requirements:
+
+-   Show form title + description
+
+-   Show section list
+
+-   Allow editing:
+
+    -   Add field
+
+    -   Edit label
+
+    -   Change type
+
+    -   Toggle required
+
+    -   Add/remove options for dropdowns
+
+    -   Add/delete sections
+
+    -   Reorder fields
+
+-   Save to backend:
+
+    **PUT** **/api/forms/:id**
+
+* * * * *
+
+**4\. Publish Flow**
+====================
+
+Button: "Publish Form"
+
+Backend endpoint:
+
+**POST /api/forms/:id/publish**
+
+Updates form status → published.
+
+Return public URL:
+
+/f/{id}
+
+* * * * *
+
+**5\. Public Form Renderer**
+============================
+
+Route: /f/:id
+
+Requirements:
+
+-   Load schema from backend
+
+-   Generate form dynamically
+
+-   Validate required fields
+
+-   Submit to backend:
+
+    **POST** **/api/forms/:id/submit**
+
+Backend stores submission in memory (simple JSON array per form).
+
+After submit:
+
+-   Show thank-you message
+
+* * * * *
+
+**6\. View Submissions (Admin)**
+================================
+
+Route: /admin/forms/:id/submissions
+
+Backend endpoint:
+
+**GET /api/forms/:id/submissions**
+
+Show table:
+
+-   submittedAt
+
+-   first few fields
+
+-   Button: "View full submission"
+
+-   Button: "Export CSV"
+
+CSV endpoint:
+
+**GET /api/forms/:id/export**
+
+* * * * *
+
+**7\. File Structure (Recommended)**
+====================================
+
+```
+project/
+  backend/
+    server.js
+    routes/
+      forms.js
+      submissions.js
+      ai.js
+    db.js (in-memory)
+    pdf.js
+    openai.js
+  frontend/
+    src/
+      main.jsx
+      App.jsx
+      pages/
+        AdminDashboard.jsx
+        FormBuilder.jsx
+        PublicForm.jsx
+        Submissions.jsx
+      components/
+        FieldEditor.jsx
+        FieldRenderer.jsx
+        SchemaEditor.jsx
+        SectionEditor.jsx
+  package.json
+  README.md
+```
+
+Keep components minimal for now.
+
+* * * * *
+
+**8\. AI Prompts for Form Generation**
+======================================
+
+Use this system prompt for both NL → schema and PDF → schema:
+
+**SYSTEM PROMPT:**
+
+"You are an expert medical form engineer. Output ONLY valid JSON matching the schema format provided. No prose. Infer best field types. Group related fields into sections. Include required flags appropriately. Ensure the output always conforms exactly to the schema and is safe for rendering in a web form."
+
+* * * * *
+
+**9\. Success Criteria for MVP**
+================================
+
+By the time this is done, the MVP must:
+
+1.  Create forms using **natural language**
+
+2.  Create forms using **PDF extraction**
+
+3.  Edit forms in a simple UI
+
+4.  Publish forms to a public link
+
+5.  Collect and store submissions
+
+6.  Export CSV
+
+7.  Work end-to-end entirely inside Replit
+
+Do not over-engineer.
+
+Do not add auth complexity.
+
+Do not add full HIPAA infra yet.
+
+This is just the *prototype build*.
+
+* * * * *
+
+**10\. Build Now**
+==================
+
+Start scaffolding immediately:
+
+-   Initialize backend + endpoints
+
+-   Initialize frontend + routers
+
+-   Build schema interpreter
+
+-   Build basic form renderer
+
+-   Build form builder
+
+-   Connect NL → schema and PDF → schema
+
+-   Ship a working end-to-end demo
+
+Focus on speed, coherence, and functionality.
+
+**END PROMPT**
