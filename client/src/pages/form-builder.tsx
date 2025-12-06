@@ -33,9 +33,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AdminHeader } from "@/components/admin-header";
 import { SectionEditor } from "@/components/section-editor";
 import { FormPreviewOverlay } from "@/components/form-preview-overlay";
+import { BrandingPanel } from "@/components/branding-panel";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Form, FormSection } from "@shared/schema";
+import type { Form, FormSection, FormTheme, RenderStyle } from "@shared/schema";
 import { v4 as uuid } from "uuid";
 
 export default function FormBuilder() {
@@ -178,6 +179,8 @@ export default function FormBuilder() {
         title: formData.title,
         description: formData.description,
         sections: formData.sections,
+        theme: formData.theme,
+        renderStyle: formData.renderStyle,
       });
     }
   };
@@ -188,6 +191,8 @@ export default function FormBuilder() {
         title: formData.title,
         description: formData.description,
         sections: formData.sections,
+        theme: formData.theme,
+        renderStyle: formData.renderStyle,
       });
     }
     publishMutation.mutate();
@@ -384,6 +389,13 @@ export default function FormBuilder() {
           
           <div className="lg:col-span-1">
             <div className="sticky top-36 space-y-4">
+              <BrandingPanel
+                theme={formData.theme}
+                renderStyle={formData.renderStyle}
+                onThemeChange={(theme: FormTheme) => updateFormData({ theme })}
+                onRenderStyleChange={(renderStyle: RenderStyle) => updateFormData({ renderStyle })}
+              />
+
               <div className="border rounded-lg p-4 bg-card">
                 <h3 className="font-medium mb-3">Form Stats</h3>
                 <div className="space-y-2 text-sm">
