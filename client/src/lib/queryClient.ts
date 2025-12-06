@@ -13,8 +13,9 @@ async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     if (res.status === 401) {
       localStorage.removeItem("adminToken");
-      if (!window.location.pathname.startsWith("/forms/") || window.location.pathname.includes("/admin")) {
-        window.location.href = "/";
+      // Only redirect to login if on an admin page (not public form pages)
+      if (window.location.pathname.startsWith("/admin")) {
+        window.location.href = "/login";
       }
     }
     const text = (await res.text()) || res.statusText;

@@ -1,6 +1,7 @@
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
-import { ArrowLeft, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminHeader } from "@/components/admin-header";
@@ -13,13 +14,25 @@ export default function Submissions() {
   const params = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      setLocation("/login");
+      return;
+    }
+    setIsAuthenticated(true);
+  }, [setLocation]);
 
   const { data: form, isLoading: formLoading } = useQuery<Form>({
     queryKey: ["/api/forms", params.id],
+    enabled: isAuthenticated === true,
   });
 
   const { data: submissions, isLoading: submissionsLoading } = useQuery<Submission[]>({
     queryKey: ["/api/forms", params.id, "submissions"],
+    enabled: isAuthenticated === true,
   });
 
   const handleExportCSV = () => {
@@ -31,6 +44,14 @@ export default function Submissions() {
   };
 
   const isLoading = formLoading || submissionsLoading;
+
+  if (isAuthenticated === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

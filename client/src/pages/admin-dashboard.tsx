@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { FileText, Plus, Search } from "lucide-react";
+import { FileText, Plus, Search, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,10 +17,21 @@ export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      setLocation("/login");
+      return;
+    }
+    setIsAuthenticated(true);
+  }, [setLocation]);
 
   const { data: forms, isLoading } = useQuery<Form[]>({
     queryKey: ["/api/forms"],
+    enabled: isAuthenticated === true,
   });
 
   const deleteMutation = useMutation({
@@ -110,6 +121,14 @@ export default function AdminDashboard() {
     form.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     form.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  if (isAuthenticated === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

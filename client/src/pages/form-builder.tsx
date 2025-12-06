@@ -29,9 +29,20 @@ export default function FormBuilder() {
   
   const [formData, setFormData] = useState<Form | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      setLocation("/login");
+      return;
+    }
+    setIsAuthenticated(true);
+  }, [setLocation]);
 
   const { data: form, isLoading } = useQuery<Form>({
     queryKey: ["/api/forms", params.id],
+    enabled: isAuthenticated === true,
   });
 
   useEffect(() => {
@@ -139,6 +150,14 @@ export default function FormBuilder() {
     }
     publishMutation.mutate();
   };
+
+  if (isAuthenticated === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
