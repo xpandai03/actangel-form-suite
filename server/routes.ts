@@ -13,6 +13,10 @@ import {
 import OpenAI from "openai";
 import multer from "multer";
 import { randomUUID } from "crypto";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const pdfParse = require("pdf-parse");
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -104,9 +108,7 @@ async function extractFormFromPDF(pdfBuffer: Buffer): Promise<FormSchemaDefiniti
   let extractedText: string;
   
   try {
-    const pdfParseModule = await import("pdf-parse");
-    const parse = (pdfParseModule as any).default ?? pdfParseModule;
-    const pdfData = await parse(pdfBuffer);
+    const pdfData = await pdfParse(pdfBuffer);
     extractedText = pdfData.text;
     
     if (!extractedText || extractedText.trim().length === 0) {

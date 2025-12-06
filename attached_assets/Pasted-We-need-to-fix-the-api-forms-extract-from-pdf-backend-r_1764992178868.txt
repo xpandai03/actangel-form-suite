@@ -1,0 +1,125 @@
+We need to fix the /api/forms/extract-from-pdf backend route.
+
+The frontend now correctly shows the underlying backend error:
+
+> "Failed to parse PDF file: parse is not a function."
+
+This means the PDF extraction code is calling a function named parse that does NOT exist on the imported PDF library.
+
+Please follow these steps:
+
+* * * * *
+
+### **1\. Inspect the backend route for /api/forms/extract-from-pdf**
+
+Look for code like:
+
+```
+import { parse } from "pdf-parse";
+```
+
+or:
+
+```
+const { parse } = require("pdf-parse");
+```
+
+or:
+
+```
+pdfjs.parse(...)
+```
+
+This is WRONG.
+
+* * * * *
+
+### **2\. Fix the import and usage of pdf-parse**
+
+The correct usage is:
+
+```
+import pdf from "pdf-parse"; // OR const pdf = require("pdf-parse")
+
+const data = await pdf(buffer); // NOT parse(buffer)
+```
+
+So update the route to:
+
+```
+import pdf from "pdf-parse";
+
+app.post("/api/forms/extract-from-pdf", upload.single("file"), async (req, res) => {
+  try {
+    const fileBuffer = req.file.buffer;
+
+    const pdfData = await pdf(fileBuffer);
+
+    // pdfData.text has the text content
+    const rawText = pdfData.text;
+
+    // Now call OpenAI with rawText to generate a form schema
+    const schema = await generateSchemaFromText(rawText);
+
+    return res.json(schema);
+
+  } catch (err) {
+    console.error("PDF extraction error:", err);
+    return res.status(500).json({ error: err.message || "Failed to parse PDF" });
+  }
+});
+```
+
+* * * * *
+
+### **3\. Remove ANY usage of:**
+
+-   parse(buffer)
+
+-   pdfjs.parse()
+
+-   PDFParser.parseBuffer()
+
+    unless the corresponding library is properly installed.
+
+Stick to **pdf-parse**, which is simplest.
+
+* * * * *
+
+### **4\. Add error logs so frontend ALWAYS gets JSON error**
+
+Never let Express return HTML stack traces.
+
+* * * * *
+
+### **5\. Test again with the same PDF**
+
+After applying the fix, upload:
+
+2025 Informed Consent - Families (1).docx.pdf
+
+You should now see at least:
+
+-   Extracted text
+
+-   AI schema generation
+
+-   JSON returning to frontend
+
+* * * * *
+
+### **Expected outcome after your fix:**
+
+The frontend should no longer throw:
+
+> "Failed to parse PDF file: parse is not a function."
+
+Instead, we should get:
+
+-   A successful schema OR
+
+-   A clean JSON error message showing the OpenAI or parsing error
+
+* * * * *
+
+**END PROMPT**
