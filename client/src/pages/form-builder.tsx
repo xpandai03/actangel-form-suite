@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminHeader } from "@/components/admin-header";
 import { SectionEditor } from "@/components/section-editor";
+import { FormPreviewOverlay } from "@/components/form-preview-overlay";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Form, FormSection } from "@shared/schema";
@@ -45,6 +46,7 @@ export default function FormBuilder() {
   const [formData, setFormData] = useState<Form | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -266,16 +268,14 @@ export default function FormBuilder() {
           </div>
           
           <div className="flex items-center gap-2">
-            {formData.status === "published" && (
-              <Button
-                variant="outline"
-                onClick={() => window.open(`/f/${params.id}`, "_blank")}
-                data-testid="button-preview"
-              >
-                <Eye className="h-4 w-4 mr-2" />
-                Preview
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              onClick={() => setShowPreview(true)}
+              data-testid="button-preview-form"
+            >
+              <Eye className="h-4 w-4 mr-2" />
+              Preview
+            </Button>
             <Button
               variant="outline"
               onClick={handleSave}
@@ -449,6 +449,13 @@ export default function FormBuilder() {
           </div>
         </div>
       </main>
+
+      {showPreview && formData && (
+        <FormPreviewOverlay
+          form={formData}
+          onClose={() => setShowPreview(false)}
+        />
+      )}
     </div>
   );
 }

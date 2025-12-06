@@ -1,0 +1,258 @@
+
+### **📋 REPLIT AGENT PROMPT --- ADD "PREVIEW FORM" IN BUILDER (NO PUBLISH REQUIRED)**
+
+We're working on the **Xpand Form Suite** app.
+
+Right now:
+
+-   In the **Form Builder** (admin UI), I can edit title, description, sections, and fields.
+
+-   To see the live form, I currently have to **Save → Publish → open the public link**.
+
+I want a **Preview** feature in the builder so that:
+
+-   I can click **Preview** and see **exactly how the form will look and behave**,
+
+-   **without publishing** and **without leaving the builder page**,
+
+-   and submissions in preview mode are **NOT actually stored**.
+
+Please implement this feature.
+
+* * * * *
+
+**1\. Preview UX requirements**
+-------------------------------
+
+1.  Add a **"Preview" button** in the Form Builder header (near the existing Save button).
+
+    -   Label: Preview
+
+    -   It should work even if the form is still in Draft state.
+
+2.  When clicked, show a **full-screen overlay or modal** that renders the form using the same component used for public forms (/f/:id), but in **preview mode**.
+
+3.  The preview should:
+
+    -   Use the **current in-memory form state** from the builder (including unsaved edits if possible).
+
+    -   Allow me to click through fields, navigate, etc.
+
+    -   On "Submit", **do NOT send data to the real** **/api/forms/:id/submit** **endpoint**.
+
+        Instead, show a message like "Preview only --- responses are not saved."
+
+4.  The preview overlay must have a clear **"Close Preview"** button (top-right) that returns me to the builder.
+
+* * * * *
+
+**2\. Implementation details**
+------------------------------
+
+### **2.1 Locate the Form Builder page**
+
+Find the Form Builder page/component:
+
+-   Likely something like client/src/pages/form-builder.tsx or similar.
+
+-   It already has:
+
+    -   form state (form, setForm)
+
+    -   a Save button
+
+    -   sections and fields editing UI.
+
+Add **local state** for preview:
+
+```
+const [showPreview, setShowPreview] = useState(false);
+```
+
+Add a "Preview" button in the header that sets showPreview(true).
+
+* * * * *
+
+### **2.2 Reuse existing form renderer**
+
+We already have a public form renderer for /f/:id, probably something like:
+
+-   ClassicFormRenderer
+
+-   or PublicFormPage
+
+-   or a component used by /f/:id.
+
+I want to **reuse** that renderer for the Preview, so the form looks and behaves the same.
+
+Create a new React component if needed, e.g.:
+
+client/src/components/FormPreviewOverlay.tsx
+
+with props:
+
+```
+interface FormPreviewOverlayProps {
+  form: FormSchema;
+  onClose: () => void;
+}
+```
+
+Inside:
+
+-   Render a full-screen backdrop + centered content.
+
+-   Use the same rendering logic as the public form page, but **override the submit handler**.
+
+Example:
+
+```
+function FormPreviewOverlay({ form, onClose }: FormPreviewOverlayProps) {
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = async (values: Record<string, any>) => {
+    // In preview, we do NOT call backend
+    console.log("Preview submit values:", values);
+    setSubmitted(true);
+  };
+
+  return (
+    <div className="preview-backdrop">
+      <div className="preview-inner">
+        <button className="preview-close-btn" onClick={onClose}>
+          Close preview ✕
+        </button>
+
+        {!submitted && (
+          <PublicFormRenderer
+            form={form}
+            onSubmit={handleSubmit}
+            isPreview={true}
+          />
+        )}
+
+        {submitted && (
+          <div className="preview-submit-message">
+            <h2>Preview only</h2>
+            <p>Your response was not saved. Close preview to return to editing.</p>
+            <button onClick={() => setSubmitted(false)}>Fill again</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+```
+
+> Note: PublicFormRenderer here should be whatever component is currently used to render the public form at /f/:id. If it doesn't currently accept onSubmit, refactor slightly so it does.
+
+* * * * *
+
+### **2.3 Use current builder state for preview**
+
+In the Form Builder page:
+
+```
+{showPreview && form && (
+  <FormPreviewOverlay
+    form={form}       // pass the in-memory draft schema
+    onClose={() => setShowPreview(false)}
+  />
+)}
+```
+
+Important: use the **current form state**, not a re-fetched copy from the server, so unsaved edits are reflected in preview. If the current builder architecture makes that hard, at minimum ensure that:
+
+-   The builder calls **Save** automatically before opening preview,
+
+-   and the preview loads from the freshly saved server version.
+
+But ideal is **pure client-side** preview using current state.
+
+* * * * *
+
+### **2.4 Styling**
+
+Add simple CSS to make the preview overlay full-screen:
+
+```
+.preview-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.preview-inner {
+  background: #f9fafb;
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 24px;
+  position: relative;
+}
+
+.preview-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  border: none;
+  background: #111827;
+  color: white;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.preview-submit-message {
+  padding: 40px 16px;
+  text-align: center;
+}
+```
+
+Feel free to adapt to the existing dark theme.
+
+* * * * *
+
+### **2.5 Do NOT alter existing publish behavior**
+
+-   Keep the existing **Publish** flow as-is.
+
+-   Preview is an **extra** convenience inside the builder and should not change public URLs, status, or submissions.
+
+* * * * *
+
+**3\. Testing checklist**
+-------------------------
+
+After implementing:
+
+1.  Open a form in the Form Builder.
+
+2.  Make a small change (e.g., edit a label or add a field) and **do not publish yet**.
+
+3.  Click **Preview**:
+
+    -   A full-screen (or large) overlay opens.
+
+    -   The form renders with the updated label/field.
+
+4.  Fill a few answers and click Submit:
+
+    -   See the "Preview only --- responses are not saved" message.
+
+    -   No real submission appears in the admin submissions view.
+
+5.  Close preview and continue editing the form.
+
+Please implement this "Preview" feature end-to-end with minimal disruption to existing code.
+
+* * * * *
+
+**END PROMPT**
