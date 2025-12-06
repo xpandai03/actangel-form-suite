@@ -101,35 +101,56 @@ async function generateFormFromDescription(description: string): Promise<FormSch
 }
 
 async function extractFormFromPDF(pdfBuffer: Buffer): Promise<FormSchemaDefinition> {
-  const pdfParseModule = await import("pdf-parse");
-  const parse = (pdfParseModule as any).default ?? pdfParseModule;
-  const pdfData = await parse(pdfBuffer);
-  const extractedText = pdfData.text;
+  let extractedText: string;
+  
+  try {
+    const pdfParseModule = await import("pdf-parse");
+    const parse = (pdfParseModule as any).default ?? pdfParseModule;
+    const pdfData = await parse(pdfBuffer);
+    extractedText = pdfData.text;
+    
+    if (!extractedText || extractedText.trim().length === 0) {
+      throw new Error("No text could be extracted from the PDF. The file may be image-based or empty.");
+    }
+    
+    console.log(`PDF parsed successfully. Extracted ${extractedText.length} characters.`);
+  } catch (pdfError: any) {
+    console.error("PDF parsing error:", pdfError);
+    if (pdfError.message?.includes("No text could be extracted")) {
+      throw pdfError;
+    }
+    throw new Error(`Failed to parse PDF file: ${pdfError.message || "Unknown error"}`);
+  }
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
-    messages: [
-      { role: "system", content: FORM_GENERATION_SYSTEM_PROMPT },
-      { 
-        role: "user", 
-        content: `Analyze this PDF form content and recreate it as a structured digital form. Extract all fields, sections, and options visible in the form:
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        { role: "system", content: FORM_GENERATION_SYSTEM_PROMPT },
+        { 
+          role: "user", 
+          content: `Analyze this PDF form content and recreate it as a structured digital form. Extract all fields, sections, and options visible in the form:
 
 ${extractedText}
 
 Create a complete form schema that captures all the fields and structure from this PDF.` 
-      }
-    ],
-    response_format: { type: "json_object" },
-    temperature: 0.3,
-  });
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+    });
 
-  const content = response.choices[0]?.message?.content;
-  if (!content) {
-    throw new Error("No response from AI");
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("No response from AI");
+    }
+
+    const parsed = JSON.parse(content);
+    return formSchemaDefinition.parse(parsed);
+  } catch (aiError: any) {
+    console.error("OpenAI API error:", aiError);
+    throw new Error(`AI processing failed: ${aiError.message || "Unknown error"}`);
   }
-
-  const parsed = JSON.parse(content);
-  return formSchemaDefinition.parse(parsed);
 }
 
 function generateCSV(submissions: any[], form: any): string {
@@ -255,8 +276,17 @@ export async function registerRoutes(
 
   app.post("/api/forms/extract-from-pdf", requireAuth, upload.single("pdf"), async (req: Request, res: Response) => {
     try {
+      console.log("PDF extraction request received");
+      
       if (!req.file) {
-        return res.status(400).json({ error: "No PDF file uploaded" });
+        console.log("No file in request");
+        return res.status(400).json({ error: "No PDF file uploaded. Please select a PDF file." });
+      }
+
+      console.log(`File received: ${req.file.originalname}, size: ${req.file.size}, mimetype: ${req.file.mimetype}`);
+      
+      if (!req.file.mimetype.includes("pdf") && !req.file.originalname.toLowerCase().endsWith(".pdf")) {
+        return res.status(400).json({ error: "Invalid file type. Please upload a PDF file." });
       }
 
       const formSchema = await extractFormFromPDF(req.file.buffer);
@@ -268,6 +298,7 @@ export async function registerRoutes(
         status: "draft",
       });
       
+      console.log(`Form created successfully: ${form.id}`);
       res.status(201).json(form);
     } catch (error: any) {
       console.error("PDF extraction error:", error);

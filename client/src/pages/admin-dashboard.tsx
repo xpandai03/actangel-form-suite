@@ -87,7 +87,21 @@ export default function AdminDashboard() {
         body: formData,
         headers: token ? { "x-session-token": token } : {},
       });
-      if (!res.ok) throw new Error("Failed to extract");
+      if (!res.ok) {
+        let errorMessage = `Failed to extract (${res.status})`;
+        try {
+          const errorData = await res.json();
+          if (errorData.error) {
+            errorMessage = errorData.error;
+          }
+        } catch {
+          const text = await res.text();
+          if (text) {
+            errorMessage = text;
+          }
+        }
+        throw new Error(errorMessage);
+      }
       return res.json();
     },
     onSuccess: (data) => {
@@ -99,10 +113,10 @@ export default function AdminDashboard() {
         description: "Form fields have been extracted from the PDF.",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Extraction failed",
-        description: "Failed to extract fields from PDF. Please try again.",
+        description: error.message || "Failed to extract fields from PDF. Please try again.",
         variant: "destructive",
       });
     },

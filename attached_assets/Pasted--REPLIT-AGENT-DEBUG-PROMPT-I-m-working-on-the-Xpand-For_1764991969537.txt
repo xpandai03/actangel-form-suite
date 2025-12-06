@@ -1,0 +1,145 @@
+
+**REPLIT AGENT DEBUG PROMPT**
+
+I'm working on the "Xpand Form Suite" project in this Replit.
+
+**Bug I'm seeing:**
+
+-   On the **/admin** page, when I upload a PDF and click **"Extract Fields"**, the frontend shows:
+
+    > [plugin:runtime-error-plugin] Failed to extract
+
+-   The overlay points to this code in client/src/pages/admin-dashboard.tsx around line 90:
+
+```
+const res = await fetch("/api/forms/extract-from-pdf", {
+  method: "POST",
+  body: formData,
+  headers: token ? { "x-session-token": token } : {},
+});
+if (!res.ok) throw new Error("Failed to extract");
+return res.json();
+```
+
+-   The AI "Generate Form from Description" flow **does work in its basic form**, so the OpenAI integration is at least partially fine.
+
+-   Only the **PDF upload → extract fields** flow is failing.
+
+In the UI I'm uploading a file like:
+
+> 2025 Informed Consent - Families (1).docx.pdf ( ~363 KB )
+
+> and then clicking **Extract Fields**.
+
+**Expected behavior:**
+
+-   The PDF is uploaded to the backend endpoint /api/forms/extract-from-pdf.
+
+-   The backend parses the PDF, calls OpenAI, and returns a JSON form schema.
+
+-   The frontend then opens the Form Builder with that schema.
+
+**Actual behavior:**
+
+-   res.ok is false, so the frontend throws new Error("Failed to extract").
+
+-   I don't see the underlying backend error in the UI.
+
+* * * * *
+
+### **What I need you to do (step by step):**
+
+1.  **Inspect the client code:**
+
+    -   Open client/src/pages/admin-dashboard.tsx.
+
+    -   Find the code that builds the FormData and calls /api/forms/extract-from-pdf.
+
+    -   Confirm:
+
+        -   The field name used in formData.append(...) matches what the backend expects (e.g. "file" vs "pdf" vs something else).
+
+        -   The request method and URL are correct.
+
+        -   No unnecessary headers are blocking multipart/form-data.
+
+2.  **Inspect the backend PDF extraction route:**
+
+    -   Find the Express route that handles /api/forms/extract-from-pdf (likely in something like backend/routes/forms.ts|js or similar).
+
+    -   Confirm:
+
+        -   It uses a file upload middleware (like multer) and the field name matches the frontend.
+
+        -   It's actually reading req.file or req.files correctly.
+
+        -   It handles only PDFs right now; if the file isn't recognized as application/pdf, make the error message explicit.
+
+    -   Add robust error handling:
+
+        -   Wrap the logic in try/catch.
+
+        -   Log the underlying error.
+
+        -   Return a JSON error object like { error: "...detailed message..." } with a non-200 status instead of crashing or returning HTML.
+
+3.  **Improve frontend error reporting:**
+
+    -   In admin-dashboard.tsx, when !res.ok, instead of just throw new Error("Failed to extract"), read the response body:
+
+        -   For example:
+
+```
+if (!res.ok) {
+  const text = await res.text();
+  throw new Error(`Failed to extract: ${res.status} ${text}`);
+}
+```
+
+1.  -   -
+
+        -   Or parse JSON { error } if present.
+
+    -   This will surface the real backend error in the dev overlay / console.
+
+2.  **Check environment / OpenAI usage in this route:**
+
+    -   Ensure the PDF extraction route is correctly pulling process.env.OPENAI_API_KEY (or the relevant env var) and that it is set in Replit Secrets.
+
+    -   If the route calls OpenAI, make sure the model name and API call format are valid (e.g. using gpt-4o / gpt-4.1 correctly).
+
+    -   If OpenAI errors, return a clean JSON error rather than an unhandled exception.
+
+3.  **Test with a simple PDF:**
+
+    -   Add a very simple test PDF to the repo or use a tiny dummy form.
+
+    -   Try extracting fields from that, in case the current file (Informed Consent doc) is revealing an edge case.
+
+    -   Confirm the flow: upload → backend route hit → schema returned → form builder opens.
+
+4.  **Only when the PDF extraction is working end-to-end:**
+
+    -   Make sure the successful response from /api/forms/extract-from-pdf exactly matches the expected schema shape used by the Form Builder.
+
+Please work through this step-by-step:
+
+-   First fix any mismatch between frontend FormData field name and backend upload handling.
+
+-   Then ensure backend PDF parsing & OpenAI calls are wrapped in try/catch and return clean JSON errors.
+
+-   Finally, update the frontend to show detailed error messages so I can debug future issues more easily.
+
+* * * * *
+
+**Goal:** After your changes, I should be able to:
+
+1.  Go to /admin.
+
+2.  Upload a PDF intake form.
+
+3.  Click "Extract Fields".
+
+4.  See the extracted fields in the Form Builder instead of the "[plugin:runtime-error-plugin] Failed to extract" overlay.
+
+**END PROMPT**
