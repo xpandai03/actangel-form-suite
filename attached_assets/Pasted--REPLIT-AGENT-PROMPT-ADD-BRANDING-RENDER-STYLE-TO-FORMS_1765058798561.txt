@@ -1,0 +1,259 @@
+**REPLIT AGENT PROMPT --- ADD BRANDING + RENDER STYLE TO FORMS**
+==============================================================
+
+We are working on the **Xpand Form Suite** project.
+
+The goal for this task is to add **theming + branding controls** to each form and allow choosing **render style** (classic or typeform).
+
+This should be implemented **without breaking existing functionality**.
+
+Please follow these steps carefully and incrementally.
+
+* * * * *
+
+**✅ **
+======
+
+**1\. Extend FormSchema with theme + renderStyle**
+==================================================
+
+Modify the backend form schema and TypeScript types so that each form can store:
+
+```
+interface FormTheme {
+  brandName?: string;        // shown in header on public form
+  logoUrl?: string;          // optional URL; MVP avoids file uploads
+  primaryColor?: string;     // for buttons, accents
+  backgroundColor?: string;  // page background
+  cardColor?: string;        // inner question container background
+  textColor?: string;        // default text color
+  stylePreset?: "light" | "dark" | "clinic" | "medspa";
+}
+
+interface FormSchema {
+  // existing fields
+  renderStyle?: "classic" | "typeform"; // default to "classic" or null
+  theme?: FormTheme;
+}
+```
+
+Make sure:
+
+-   Saving a form persists theme + renderStyle.
+
+-   Loading a form returns theme + renderStyle along with sections + fields.
+
+* * * * *
+
+**✅ **
+======
+
+**2\. Add "Branding" panel to the Form Builder UI**
+===================================================
+
+Inside the Form Builder (admin interface), add a sidebar panel titled **Branding** with:
+
+### **Inputs:**
+
+-   **Brand Name** (text)
+
+-   **Logo URL** (text)
+
+-   **Primary Color** (color input)
+
+-   **Background Color** (color input)
+
+-   **Card Color** (color input)
+
+-   **Text Color** (color input)
+
+-   **Style Preset** (dropdown with "light" | "dark" | "clinic" | "medspa")
+
+### **Behavior:**
+
+-   All changes should update the local form state immediately.
+
+-   Clicking **Save** should persist these values via existing PUT /api/forms/:id.
+
+Use simple controlled React inputs.
+
+* * * * *
+
+**✅ **
+======
+
+**3\. Add "Render Style" toggle (Classic vs Typeform)**
+=======================================================
+
+In the same sidebar, add:
+
+**Render Style:**
+
+-   Radio buttons or a select:
+
+    -   Classic
+
+    -   Typeform
+
+Updating this updates form.renderStyle in state, and persists on Save.
+
+* * * * *
+
+**✅ **
+======
+
+**4\. Apply theme to the public renderers**
+===========================================
+
+Both public renderers (ClassicFormRenderer and TypeformRenderer) should accept:
+
+```
+const resolvedTheme = {
+  primaryColor: form.theme?.primaryColor ?? "#111827",
+  backgroundColor: form.theme?.backgroundColor ?? "#ffffff",
+  cardColor: form.theme?.cardColor ?? "#ffffff",
+  textColor: form.theme?.textColor ?? "#111827",
+  logoUrl: form.theme?.logoUrl,
+  brandName: form.theme?.brandName,
+};
+```
+
+Then apply using CSS variables:
+
+```
+<div
+  className="form-root"
+  style={
+    {
+      "--primary": resolvedTheme.primaryColor,
+      "--bg": resolvedTheme.backgroundColor,
+      "--card": resolvedTheme.cardColor,
+      "--text": resolvedTheme.textColor,
+    } as React.CSSProperties
+  }
+>
+  {resolvedTheme.logoUrl && <img src={resolvedTheme.logoUrl} className="form-logo" />}
+  {resolvedTheme.brandName && <h2 className="form-brand">{resolvedTheme.brandName}</h2>}
+  {children}
+</div>
+```
+
+Create/update CSS so that:
+
+```
+.form-root {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.button-primary {
+  background: var(--primary);
+}
+
+.form-card {
+  background: var(--card);
+  color: var(--text);
+}
+```
+
+Do not hardcode colors anywhere else; everything should flow from CSS vars.
+
+* * * * *
+
+**✅ **
+======
+
+**5\. Apply theme in Preview mode**
+===================================
+
+The Preview overlay already renders the public form UI.
+
+Ensure Preview uses the same resolvedTheme object from the current unsaved form state so users can see branding instantly.
+
+If needed, pass theme={form.theme} into Preview's renderer.
+
+* * * * *
+
+**✅ **
+======
+
+**6\. Add preset logic (optional but helpful)**
+===============================================
+
+If the user selects "clinic", "medspa", "light", "dark" as stylePreset, then auto-fill recommended theme defaults:
+
+Example:
+
+```
+const presets = {
+  light: {
+    primaryColor: "#111827",
+    backgroundColor: "#f9fafb",
+    cardColor: "#ffffff",
+    textColor: "#111827",
+  },
+  dark: {
+    primaryColor: "#38bdf8",
+    backgroundColor: "#0f172a",
+    cardColor: "#1e293b",
+    textColor: "#f3f4f6",
+  },
+  clinic: {
+    primaryColor: "#0ea5e9",
+    backgroundColor: "#e0f2fe",
+    cardColor: "#ffffff",
+    textColor: "#0f172a",
+  },
+  medspa: {
+    primaryColor: "#fb7185",
+    backgroundColor: "#fff1f2",
+    cardColor: "#ffffff",
+    textColor: "#4a044e",
+  },
+};
+```
+
+When a preset is selected:
+
+-   Fill missing theme values with preset defaults.
+
+-   Allow user overrides for individual color fields afterward.
+
+* * * * *
+
+**✅ **
+======
+
+**7\. Testing checklist**
+=========================
+
+After implementing:
+
+1.  Open Form Builder → Branding panel shows up.
+
+2.  Set logo URL → Preview + public form show the logo.
+
+3.  Change primary/background/card/text colors → Preview updates instantly.
+
+4.  Save form → reload → colors + settings persist.
+
+5.  Change render style to Typeform → Preview shows Typeform renderer.
+
+6.  Change render style to Classic → Preview switches back.
+
+* * * * *
+
+**🎯 Make sure the agent:**
+===========================
+
+-   Does NOT break existing form schema or builder functionality.
+
+-   Does NOT remove any working features (PDF extract, NL generation, preview).
+
+-   Keeps all changes scoped to schema, builder UI, and public renderers.
+
+-   Uses CSS variables to keep styling simple and future-proof.
+
+* * * * *
+
+**END PROMPT**

@@ -52,6 +52,27 @@ export type FormSchemaDefinition = z.infer<typeof formSchemaDefinition>;
 export const formStatusEnum = ["draft", "published"] as const;
 export type FormStatus = typeof formStatusEnum[number];
 
+// Render style options
+export const renderStyleEnum = ["classic", "typeform"] as const;
+export type RenderStyle = typeof renderStyleEnum[number];
+
+// Style preset options
+export const stylePresetEnum = ["light", "dark", "clinic", "medspa"] as const;
+export type StylePreset = typeof stylePresetEnum[number];
+
+// Form theme schema
+export const formThemeSchema = z.object({
+  brandName: z.string().optional(),
+  logoUrl: z.string().optional(),
+  primaryColor: z.string().optional(),
+  backgroundColor: z.string().optional(),
+  cardColor: z.string().optional(),
+  textColor: z.string().optional(),
+  stylePreset: z.enum(stylePresetEnum).optional(),
+});
+
+export type FormTheme = z.infer<typeof formThemeSchema>;
+
 // Complete form with metadata
 export const formSchema = z.object({
   id: z.string(),
@@ -59,6 +80,8 @@ export const formSchema = z.object({
   description: z.string().optional(),
   sections: z.array(formSectionSchema),
   status: z.enum(formStatusEnum).default("draft"),
+  renderStyle: z.enum(renderStyleEnum).optional(),
+  theme: formThemeSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
