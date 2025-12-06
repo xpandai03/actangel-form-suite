@@ -1,0 +1,160 @@
+
+We've narrowed down a backend bug in the PDF extraction route.
+
+**Current observable error (from frontend):**
+
+> Failed to parse PDF file: pdfParse is not a function
+
+This means that in the backend route for /api/forms/extract-from-pdf, whatever variable we are calling (pdfParse or parse) is **not actually a function**.
+
+I need you to:
+
+### **1\. Inspect the backend PDF route**
+
+-   Find the Express route that handles POST /api/forms/extract-from-pdf.
+
+-   Look at:
+
+    -   The import of the PDF library (likely pdf-parse or pdfjs-dist).
+
+    -   The line where it tries to parse the PDF (probably pdfParse(...) or pdfParse.parse(...)).
+
+### **2\. Check **
+
+### **package.json**
+
+### ** to see if we are using ESM or CommonJS**
+
+-   If package.json has "type": "module", we are in **ESM**.
+
+-   Otherwise we're in CommonJS.
+
+### **3\. Use **
+
+### **pdf-parse**
+
+### ** correctly and ONLY in one way**
+
+Replace whatever is there with this pattern, depending on module type:
+
+#### **If ESM (**
+
+#### **"type": "module"**
+
+#### **):**
+
+```
+import pdf from "pdf-parse";  // default import
+
+app.post("/api/forms/extract-from-pdf", upload.single("file"), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+
+    const buffer = req.file.buffer;
+
+    // pdf-parse is a FUNCTION: call pdf(buffer) directly
+    const pdfData = await pdf(buffer); // NO .parse(), NO pdfParse()
+
+    const rawText = pdfData.text || "";
+
+    // Call our OpenAI helper using rawText to build the schema
+    const schema = await generateSchemaFromText(rawText);
+
+    return res.json(schema);
+  } catch (err) {
+    console.error("PDF extraction error:", err);
+    return res
+      .status(500)
+      .json({ error: err.message || "Failed to parse PDF file" });
+  }
+});
+```
+
+#### **If CommonJS:**
+
+```
+const pdf = require("pdf-parse");
+
+app.post("/api/forms/extract-from-pdf", upload.single("file"), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+
+    const buffer = req.file.buffer;
+
+    const pdfData = await pdf(buffer); // pdf is a function
+
+    const rawText = pdfData.text || "";
+
+    const schema = await generateSchemaFromText(rawText);
+
+    return res.json(schema);
+  } catch (err) {
+    console.error("PDF extraction error:", err);
+    return res
+      .status(500)
+      .json({ error: err.message || "Failed to parse PDF file" });
+  }
+});
+```
+
+**Important:**
+
+-   Do NOT use import { parse } from "pdf-parse" or import * as pdfParse from "pdf-parse".
+
+-   Do NOT call pdfParse.parse() or pdfParse(buffer) if pdfParse is a namespace.
+
+-   Use a single default function named pdf and call pdf(buffer).
+
+### **4\. Add a quick sanity log**
+
+Right after importing, log the type:
+
+```
+console.log("pdf-parse typeof:", typeof pdf);
+```
+
+Run the server once so this prints in console.
+
+We expect: pdf-parse typeof: function.
+
+If it isn't "function", adjust the import as needed until it is.
+
+### **5\. Keep the JSON error bubble-up for the frontend**
+
+Ensure the route always responds with JSON on errors:
+
+```
+return res.status(500).json({ error: err.message || "Failed to parse PDF file" });
+```
+
+The frontend is reading this and throwing new Error(errorMessage), so we want descriptive messages here.
+
+### **6\. Test again**
+
+-   Restart the server if needed.
+
+-   Go to /admin.
+
+-   Upload 2025 Informed Consent - Families (1).docx.pdf.
+
+-   Click **Extract Fields**.
+
+-   Confirm that:
+
+    -   The error about pdfParse is not a function is gone.
+
+    -   Either:
+
+        -   A schema is returned and the form builder opens, OR
+
+        -   A different, more specific error appears (e.g., OpenAI issue), which is fine for the next step.
+
+Please make these changes and ensure the import + usage of pdf-parse is correct and typeof pdf === "function".
+
+* * * * *
+
+**END PROMPT**

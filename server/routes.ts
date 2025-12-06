@@ -13,10 +13,7 @@ import {
 import OpenAI from "openai";
 import multer from "multer";
 import { randomUUID } from "crypto";
-import { createRequire } from "module";
-
-const require = createRequire(import.meta.url);
-const pdfParse = require("pdf-parse");
+import { PDFParse } from "pdf-parse";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -108,8 +105,9 @@ async function extractFormFromPDF(pdfBuffer: Buffer): Promise<FormSchemaDefiniti
   let extractedText: string;
   
   try {
-    const pdfData = await pdfParse(pdfBuffer);
-    extractedText = pdfData.text;
+    const parser = new PDFParse({ data: pdfBuffer });
+    const textResult = await parser.getText();
+    extractedText = textResult.text;
     
     if (!extractedText || extractedText.trim().length === 0) {
       throw new Error("No text could be extracted from the PDF. The file may be image-based or empty.");
