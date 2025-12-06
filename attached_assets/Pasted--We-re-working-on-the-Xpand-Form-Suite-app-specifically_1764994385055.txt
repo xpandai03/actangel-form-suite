@@ -1,0 +1,195 @@
+
+We're working on the **Xpand Form Suite** app, specifically the **Form Builder** UI (the dark theme screen with "Form Title", "Description", and "Sections").
+
+Right now, there are drag handles (3 dots / grip icons) next to:
+
+-   Sections (e.g. "Patient Information")
+
+-   Individual fields (e.g. "Patient Name", "Date of Birth")
+
+But **drag and drop does nothing**. I want fully working reordering.
+
+* * * * *
+
+**1\. Goal**
+------------
+
+Implement **working drag-and-drop reordering** for:
+
+1.  **Sections** --- change order of sections within the form.
+
+2.  **Fields within a section** --- change order of fields inside a section.
+
+The behavior should be:
+
+-   Clicking and dragging the handle moves the section/field.
+
+-   The order updates visually immediately.
+
+-   When I click **Save**, the updated order is persisted in the form schema.
+
+The schema structure is roughly:
+
+```
+interface FormField {
+  id: string;
+  label: string;
+  type: string;
+  required?: boolean;
+  // etc...
+}
+
+interface FormSection {
+  id: string;
+  title: string;
+  fields: FormField[];
+}
+
+interface FormSchema {
+  id: string;
+  title: string;
+  description?: string;
+  sections: FormSection[];
+}
+```
+
+**Do NOT change this shape**; just make sure reordering updates sections and fields arrays correctly.
+
+* * * * *
+
+**2\. Inspect existing implementation**
+---------------------------------------
+
+1.  Find the Form Builder page/component, e.g.:
+
+    -   client/src/pages/form-builder.tsx
+
+    -   or similar under client/src/pages/ or client/src/components/.
+
+2.  Look for:
+
+    -   The components that render Sections & Fields (e.g. SectionEditor, FieldRow etc.).
+
+    -   Any existing drag-and-drop code or references to DnD libraries (react-beautiful-dnd, @dnd-kit, HTML5 drag handlers, etc.).
+
+If there is **half-implemented drag-and-drop**, either:
+
+-   Fix the existing implementation if it's easy; or
+
+-   Remove the broken code and implement a clean, working solution.
+
+* * * * *
+
+**3\. Implement drag-and-drop (simple + reliable)**
+---------------------------------------------------
+
+You can use either:
+
+-   **react-beautiful-dnd** (if already installed), or
+
+-   **@dnd-kit/core** + sortable (if you prefer), or
+
+-   Simple HTML5 drag events (onDragStart, onDrop, onDragOver) if you want minimal dependencies.
+
+I care more about reliability than using a specific library.
+
+### **3A. Reordering sections**
+
+-   Wrap the list of sections in a Droppable/sortable container.
+
+-   Each section row should be a draggable item, keyed by section.id.
+
+-   When the drag ends, compute the new order of sections and update state accordingly.
+
+Example logic (pseudo-code):
+
+```
+function reorder<T>(list: T[], fromIndex: number, toIndex: number): T[] {
+  const result = Array.from(list);
+  const [removed] = result.splice(fromIndex, 1);
+  result.splice(toIndex, 0, removed);
+  return result;
+}
+```
+
+Use this to update form.sections.
+
+### **3B. Reordering fields within a section**
+
+-   Each section's fields should also be a droppable/sortable container.
+
+-   Only allow drag within the same section for now (no cross-section drag required yet).
+
+-   On drag end, update form.sections[sectionIndex].fields using the same reorder helper.
+
+* * * * *
+
+**4\. Wire drag handles correctly**
+-----------------------------------
+
+-   The **3-dot icons** should be the drag handles.
+
+-   For whichever library you use, make sure the drag handle is connected properly (e.g. provided.dragHandleProps in react-beautiful-dnd).
+
+-   Verify that you can click and drag from the handle specifically.
+
+* * * * *
+
+**5\. Persist ordering**
+------------------------
+
+The Form Builder likely has local state like:
+
+```
+const [form, setForm] = useState<FormSchema | null>(...);
+```
+
+Ensure that:
+
+-   Drag-and-drop updates this form state.
+
+-   The existing **Save** button (Save in the top-right) uses the same form state when calling the backend PUT /api/forms/:id.
+
+-   No extra transformation is needed---sections and fields arrays should already reflect the new order.
+
+* * * * *
+
+**6\. UX details**
+------------------
+
+-   While dragging, show a small visual cue (shadow or opacity change).
+
+-   Make sure drag and drop works smoothly for:
+
+    -   multiple sections
+
+    -   multiple fields inside each section
+
+-   If drag is not possible (e.g., only 1 item), drag should be effectively disabled but no error.
+
+* * * * *
+
+**7\. Testing checklist**
+-------------------------
+
+After implementing:
+
+1.  Open Form Builder for an existing form (e.g., the "Informed Consent for Treatment" form).
+
+2.  Drag **entire sections** up or down --- verify order changes visually.
+
+3.  Drag **fields within "Patient Information"** and reorder them --- verify visual order change.
+
+4.  Click **Save**.
+
+5.  Refresh the page / reopen builder --- confirm the new order is preserved.
+
+6.  Publish the form and view it at /f/:id --- confirm the question order matches the builder.
+
+* * * * *
+
+Please implement this end-to-end: **working drag handles for sections and fields, with correct persistence and no console errors.** Don't work on Typeform mode or branding yet; this task is ONLY about drag-and-drop reordering in the builder.
+
+* * * * *
+
+**END PROMPT**

@@ -10,6 +10,21 @@ import {
   Save,
   Eye
 } from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +45,17 @@ export default function FormBuilder() {
   const [formData, setFormData] = useState<Form | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   useEffect(() => {
     const token = localStorage.getItem("adminToken");
@@ -128,6 +154,20 @@ export default function FormBuilder() {
     updateFormData({
       sections: formData.sections.filter((_, i) => i !== index),
     });
+  };
+
+  const handleSectionDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!formData || !over || active.id === over.id) return;
+
+    const oldIndex = formData.sections.findIndex((s) => s.id === active.id);
+    const newIndex = formData.sections.findIndex((s) => s.id === over.id);
+
+    if (oldIndex !== -1 && newIndex !== -1) {
+      updateFormData({
+        sections: arrayMove(formData.sections, oldIndex, newIndex),
+      });
+    }
   };
 
   const handleSave = () => {
@@ -307,14 +347,27 @@ export default function FormBuilder() {
                 </div>
               ) : (
                 <>
-                  {formData.sections.map((section, index) => (
-                    <SectionEditor
-                      key={section.id}
-                      section={section}
-                      onUpdate={(updated) => updateSection(index, updated)}
-                      onDelete={() => deleteSection(index)}
-                    />
-                  ))}
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleSectionDragEnd}
+                  >
+                    <SortableContext
+                      items={formData.sections.map((s) => s.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-4">
+                        {formData.sections.map((section, index) => (
+                          <SectionEditor
+                            key={section.id}
+                            section={section}
+                            onUpdate={(updated) => updateSection(index, updated)}
+                            onDelete={() => deleteSection(index)}
+                          />
+                        ))}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
                   <Button 
                     variant="outline" 
                     className="w-full border-dashed"
@@ -387,7 +440,7 @@ export default function FormBuilder() {
                 <h3 className="font-medium mb-3">Tips</h3>
                 <ul className="text-sm text-muted-foreground space-y-2">
                   <li>Click section titles to edit them</li>
-                  <li>Drag fields to reorder them</li>
+                  <li>Drag sections or fields to reorder them</li>
                   <li>Click the gear icon to edit field properties</li>
                   <li>Publish to make your form accessible</li>
                 </ul>

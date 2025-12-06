@@ -1,22 +1,63 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, GripVertical, Plus, Trash2 } from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { FieldEditor } from "@/components/field-editor";
-import type { FormSection, FormField, FieldType } from "@shared/schema";
+import type { FormSection, FormField } from "@shared/schema";
 import { v4 as uuid } from "uuid";
 
 interface SectionEditorProps {
   section: FormSection;
   onUpdate: (section: FormSection) => void;
   onDelete: () => void;
-  isDragging?: boolean;
 }
 
-export function SectionEditor({ section, onUpdate, onDelete, isDragging }: SectionEditorProps) {
+export function SectionEditor({ section, onUpdate, onDelete }: SectionEditorProps) {
   const [isOpen, setIsOpen] = useState(true);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
+
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: section.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   const addField = () => {
     const newField: FormField = {
@@ -44,21 +85,36 @@ export function SectionEditor({ section, onUpdate, onDelete, isDragging }: Secti
     });
   };
 
-  const moveField = (fromIndex: number, toIndex: number) => {
-    const newFields = [...section.fields];
-    const [removed] = newFields.splice(fromIndex, 1);
-    newFields.splice(toIndex, 0, removed);
-    onUpdate({ ...section, fields: newFields });
+  const handleFieldDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = section.fields.findIndex((f) => f.id === active.id);
+    const newIndex = section.fields.findIndex((f) => f.id === over.id);
+
+    if (oldIndex !== -1 && newIndex !== -1) {
+      onUpdate({
+        ...section,
+        fields: arrayMove(section.fields, oldIndex, newIndex),
+      });
+    }
   };
 
   return (
     <div 
-      className={`border rounded-lg bg-card transition-all ${isDragging ? "opacity-50 shadow-lg" : ""}`}
+      ref={setNodeRef}
+      style={style}
+      className={`border rounded-lg bg-card transition-all ${isDragging ? "opacity-50 shadow-lg z-50" : ""}`}
       data-testid={`section-${section.id}`}
     >
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
         <div className="flex items-center gap-3 p-4 border-b">
-          <div className="cursor-grab text-muted-foreground" data-testid={`section-drag-${section.id}`}>
+          <div 
+            className="cursor-grab text-muted-foreground touch-none" 
+            data-testid={`section-drag-${section.id}`}
+            {...attributes}
+            {...listeners}
+          >
             <GripVertical className="h-5 w-5" />
           </div>
           
@@ -122,14 +178,25 @@ export function SectionEditor({ section, onUpdate, onDelete, isDragging }: Secti
               </div>
             ) : (
               <>
-                {section.fields.map((field, index) => (
-                  <FieldEditor
-                    key={field.id}
-                    field={field}
-                    onUpdate={(updated) => updateField(index, updated)}
-                    onDelete={() => deleteField(index)}
-                  />
-                ))}
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleFieldDragEnd}
+                >
+                  <SortableContext
+                    items={section.fields.map((f) => f.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {section.fields.map((field, index) => (
+                      <FieldEditor
+                        key={field.id}
+                        field={field}
+                        onUpdate={(updated) => updateField(index, updated)}
+                        onDelete={() => deleteField(index)}
+                      />
+                    ))}
+                  </SortableContext>
+                </DndContext>
                 <Button 
                   variant="outline" 
                   className="w-full border-dashed mt-4"

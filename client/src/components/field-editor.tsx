@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { GripVertical, Plus, Settings2, Trash2, X } from "lucide-react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,12 +54,25 @@ interface FieldEditorProps {
   field: FormField;
   onUpdate: (field: FormField) => void;
   onDelete: () => void;
-  isDragging?: boolean;
 }
 
-export function FieldEditor({ field, onUpdate, onDelete, isDragging }: FieldEditorProps) {
+export function SortableFieldEditor({ field, onUpdate, onDelete }: FieldEditorProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [newOption, setNewOption] = useState("");
+
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: field.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
 
   const hasOptions = ["dropdown", "radio", "multiselect"].includes(field.type);
 
@@ -98,12 +113,19 @@ export function FieldEditor({ field, onUpdate, onDelete, isDragging }: FieldEdit
   return (
     <>
       <div 
+        ref={setNodeRef}
+        style={style}
         className={`flex items-center gap-3 py-3 px-3 rounded-md border bg-card transition-all ${
-          isDragging ? "opacity-50 shadow-lg" : "hover-elevate"
+          isDragging ? "opacity-50 shadow-lg z-50" : "hover-elevate"
         }`}
         data-testid={`field-item-${field.id}`}
       >
-        <div className="cursor-grab text-muted-foreground" data-testid={`field-drag-${field.id}`}>
+        <div 
+          className="cursor-grab text-muted-foreground touch-none" 
+          data-testid={`field-drag-${field.id}`}
+          {...attributes}
+          {...listeners}
+        >
           <GripVertical className="h-5 w-5" />
         </div>
         
@@ -261,3 +283,5 @@ export function FieldEditor({ field, onUpdate, onDelete, isDragging }: FieldEdit
     </>
   );
 }
+
+export { SortableFieldEditor as FieldEditor };
