@@ -176,6 +176,378 @@
 }
 
 /**
+ * Public Form Styling
+ *
+ * This class creates an isolated styling context for public forms and previews.
+ * It ensures inputs always have clinical-friendly light styling regardless of
+ * the user's dark/light mode preference.
+ *
+ * The form can still be themed via --form-* variables, but the base input
+ * styling will always be readable (white background, dark text).
+ */
+.form-public {
+  /* Reset core variables to light/clinical values within this scope */
+  --background: 0 0% 100%;        /* white */
+  --foreground: 222 47% 11%;      /* dark gray #1f2937 */
+  --card: 0 0% 100%;              /* white */
+  --card-foreground: 222 47% 11%; /* dark gray */
+  --popover: 0 0% 100%;           /* white */
+  --popover-foreground: 222 47% 11%;
+  --muted: 210 40% 96%;           /* light gray #f3f4f6 */
+  --muted-foreground: 215 16% 47%; /* medium gray #6b7280 */
+  --border: 214 32% 91%;          /* #e5e7eb */
+  --input: 214 32% 91%;           /* #e5e7eb */
+  --ring: 222 47% 11%;            /* dark gray for focus rings */
+
+  /* Apply form theme colors */
+  background-color: var(--form-background, #f9fafb);
+  color: var(--form-text, #111827);
+}
+
+/* Ensure inputs within public forms have proper styling */
+.form-public input,
+.form-public textarea,
+.form-public select,
+.form-public [role="combobox"] {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border-color: #d1d5db !important;
+}
+
+.form-public input::placeholder,
+.form-public textarea::placeholder {
+  color: #9ca3af !important;
+}
+
+.form-public input:focus,
+.form-public textarea:focus,
+.form-public select:focus,
+.form-public [role="combobox"]:focus {
+  border-color: #9ca3af !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(156, 163, 175, 0.3);
+}
+
+/* Checkbox and radio styling in public forms */
+.form-public [role="checkbox"],
+.form-public [role="radio"] {
+  background-color: #ffffff !important;
+  border-color: #d1d5db !important;
+}
+
+.form-public [role="checkbox"][data-state="checked"],
+.form-public [role="radio"][data-state="checked"] {
+  background-color: var(--form-primary, #111827) !important;
+  border-color: var(--form-primary, #111827) !important;
+}
+
+/* Card styling within public forms */
+.form-public .card,
+.form-public [data-slot="card"] {
+  background-color: var(--form-card, #ffffff);
+  color: var(--form-text, #111827);
+}
+
+/* Select dropdown content (rendered in portal) */
+[data-radix-popper-content-wrapper] {
+  /* Ensure dropdowns are always light */
+}
+
+.form-public + [data-radix-popper-content-wrapper] [role="listbox"],
+[data-radix-popper-content-wrapper] .form-public-dropdown {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Scroll area within public forms */
+.form-public .scroll-area-viewport {
+  background-color: #f9fafb;
+}
+
+/* V2 Legal Document Styles */
+
+/**
+ * Legal Text Typography
+ * Optimized for readability of long legal content from PDFs.
+ * Uses pre-wrap to preserve paragraph formatting from extracted documents.
+ */
+.legal-text {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--form-text, #111827);
+  white-space: pre-wrap;
+  margin-bottom: 1.25rem;
+}
+
+.legal-text:last-child {
+  margin-bottom: 0;
+}
+
+/**
+ * Consent Block Container
+ * Visual treatment for consent/agreement blocks requiring user acknowledgment.
+ */
+.consent-block {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.consent-block .legal-text {
+  margin-bottom: 1rem;
+}
+
+.consent-block .consent-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.consent-block .consent-checkbox label {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #374151;
+  cursor: pointer;
+}
+
+/**
+ * Static Text Block Container
+ * For informational text blocks that don't require user input.
+ */
+.static-block {
+  padding: 0 0 1rem 0;
+}
+
+.static-block:not(:last-child) {
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 1rem;
+}
+
+.static-block .legal-text {
+  margin-bottom: 0;
+}
+
+/**
+ * Section Header Hierarchy for Public Forms
+ * Ensures long legal forms remain structured and skimmable.
+ */
+.form-public .section-header {
+  margin-top: 2rem;
+}
+
+.form-public .section-header:first-child {
+  margin-top: 0;
+}
+
+.form-public .section-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--form-text, #111827);
+  margin-bottom: 0.35rem;
+}
+
+.form-public .section-description {
+  font-size: 0.9rem;
+  color: #6b7280;
+  margin-bottom: 1.25rem;
+}
+
+/**
+ * PART Header Styling
+ * For large document part titles (e.g., "PART I: INFORMED CONSENT")
+ * Used when V2 extraction emits PART-level section headers.
+ */
+.form-public .part-header {
+  margin-top: 2.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.form-public .part-header:first-child {
+  margin-top: 0;
+}
+
+.form-public .part-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--form-text, #111827);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  margin-bottom: 0.5rem;
+}
+
+.form-public .part-description {
+  font-size: 1rem;
+  color: #4b5563;
+  margin-bottom: 0;
+}
+
+/**
+ * Field Spacing in Classic Renderer
+ * Consistent spacing between form fields.
+ */
+.form-public .field-container {
+  margin-bottom: 1.25rem;
+}
+
+.form-public .field-container:last-child {
+  margin-bottom: 0;
+}
+
+.form-public .field-label {
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--form-text, #111827);
+}
+
+.form-public .field-label:first-child {
+  margin-top: 0;
+}
+
+/**
+ * Typeform Mode Enhancements
+ * Optimized display for one-question-at-a-time legal content.
+ */
+.typeform-legal-container {
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.typeform-block-fade {
+  animation: typeformFadeIn 0.3s ease-out;
+}
+
+@keyframes typeformFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Consent blocks in Typeform mode should be self-contained */
+.typeform-consent-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.typeform-consent-page .consent-block {
+  margin-bottom: 0;
+}
+
+/* Static blocks in Typeform mode - full page display */
+.typeform-consent-page .static-block {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/**
+ * Scrollable Consent Body
+ * For long legal text in Typeform mode, add scrollable container.
+ */
+.consent-block-scrollable {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.consent-block-scrollable .consent-body-scroll {
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.consent-block-scrollable .consent-body-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.consent-block-scrollable .consent-body-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.consent-block-scrollable .consent-body-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.consent-block-scrollable .consent-body-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.consent-block-scrollable .consent-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+/**
+ * Static Text Block Title
+ * Enhanced title styling for static blocks with PART-like headers.
+ */
+.static-block .static-block-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--form-text, #111827);
+  margin-bottom: 0.75rem;
+}
+
+.static-block .static-block-title.part-style {
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 1rem;
+}
+
+@layer utilities {
+  /* Signature font styling - uses a cursive/script-like appearance */
+  .font-signature {
+    font-family: 'Brush Script MT', 'Segoe Script', 'Bradley Hand', cursive;
+  }
+
+  /* Legacy prose-legal - kept for backwards compatibility */
+  .prose-legal {
+    @apply text-sm leading-relaxed;
+  }
+
+  .prose-legal p {
+    @apply mb-4 last:mb-0;
+  }
+
+  .prose-legal ul,
+  .prose-legal ol {
+    @apply ml-6 mb-4;
+  }
+
+  .prose-legal li {
+    @apply mb-2;
+  }
+}
+
+/**
  * Using the elevate system.
  * Automatic contrast adjustment.
  *
